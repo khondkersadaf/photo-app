@@ -285,6 +285,16 @@
     font-size: 17px;
     color: rgba(250,248,245,0.75);
   }
+  .camera-guest { display: flex; flex-direction: column; line-height: 1.15; }
+  .upload-status {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+  }
+  .upload-status:empty { display: none; }
   .shot-counter {
     display: flex;
     align-items: center;
@@ -1128,7 +1138,10 @@
 <!-- ═══ CAMERA ═══ -->
 <div id="camera-screen" class="screen">
   <div class="camera-top-bar">
-    <span class="camera-guest-name" id="cam-guest-name"></span>
+    <div class="camera-guest">
+      <span class="camera-guest-name" id="cam-guest-name"></span>
+      <span class="upload-status" id="upload-status"></span>
+    </div>
     <div class="shot-counter" id="shot-counter">
       <span class="dot"></span>
       <span id="shots-left">15</span> left
@@ -1280,6 +1293,162 @@ const db = firebase.firestore();
 
 // ── App State ──
 const MAX_SHOTS = 15;
+
+// ── Google Drive storage ──
+// Paste the Apps Script web app URL here (see apps-script/Code.gs).
+// Leave empty to keep storing full-size photos in Firestore.
+const DRIVE_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbztwd0p5lMd1NTs53Dvmt8PmRIBeFuHixiR4l4E-vkTuRNcXUB_92EwxbXopU2-iADF/exec';
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+// One POST to the Apps Script. Errors the script reports (bad file etc.) are
+// marked permanent; network errors are not, so they get retried later.
+async function drivePost(payload) {
+  let out;
+  try {
+    // text/plain body keeps this a "simple" request (no CORS preflight)
+    const res = await fetch(DRIVE_UPLOAD_URL, { method: 'POST', body: JSON.stringify(payload) });
+    out = await res.json();
+  } catch (err) {
+    throw Object.assign(new Error('network: ' + err.message), { permanent: false });
+  }
+  if (!out.ok) throw Object.assign(new Error(out.error || 'Drive error'), { permanent: true });
+  return out;
+}
+
+// ── Background upload queue ──
+// Originals wait here (memory + IndexedDB) until they reach Drive, so taking
+// photos never waits on the upload, and closing the page doesn't lose them.
+const pendingUploads = new Map(); // firestore id -> { id, blob, mime, name, event, timestamp, driveId?, retryAt? }
+let queueRunning = false;
+let queueTimer = null;
+
+const uploadStore = (() => {
+  let dbp = null;
+  function open() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('no indexedDB'));
+    return dbp ||= new Promise((resolve, reject) => {
+      const r = indexedDB.open('wedding-uploads', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('queue', { keyPath: 'id' });
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  async function run(mode, fn) {
+    const idb = await open();
+    return new Promise((resolve, reject) => {
+      const tx = idb.transaction('queue', mode);
+      const req = fn(tx.objectStore('queue'));
+      tx.oncomplete = () => resolve(req && req.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  return {
+    put: item => run('readwrite', s => s.put(item)).catch(() => {}),
+    remove: id => run('readwrite', s => s.delete(id)).catch(() => {}),
+    all: () => run('readonly', s => s.getAll()).catch(() => [])
+  };
+})();
+
+function queueDriveUpload(item) {
+  pendingUploads.set(item.id, item);
+  uploadStore.put(item);
+  updateUploadStatus();
+  processUploadQueue();
+}
+
+function finishUpload(id) {
+  pendingUploads.delete(id);
+  uploadStore.remove(id);
+}
+
+async function processUploadQueue() {
+  if (queueRunning || !DRIVE_UPLOAD_URL) return;
+  queueRunning = true;
+  clearTimeout(queueTimer);
+  try {
+    while (true) {
+      const now = Date.now();
+      const item = [...pendingUploads.values()]
+        .filter(i => !i.retryAt || i.retryAt <= now)
+        .sort((a, b) => a.timestamp - b.timestamp)[0];
+      if (!item) break;
+      updateUploadStatus();
+      try {
+        if (!item.driveId) {
+          const out = await drivePost({
+            action: 'upload',
+            event: item.event,
+            name: item.name,
+            timestamp: item.timestamp,
+            mime: item.mime,
+            data: await blobToBase64(item.blob)
+          });
+          item.driveId = out.id;
+          uploadStore.put(item); // remember, so we never upload twice
+        }
+        await db.collection('photos').doc(item.id).update({
+          driveId: item.driveId,
+          driveStatus: firebase.firestore.FieldValue.delete()
+        });
+        finishUpload(item.id);
+      } catch (err) {
+        if (err.code === 'not-found') {
+          finishUpload(item.id); // photo was deleted meanwhile
+        } else if (err.permanent) {
+          // Drive refused this file: keep a smaller copy in Firestore instead
+          console.warn('Drive refused upload, saving to Firestore:', err);
+          try {
+            const fullres = await resizeImage(item.blob, 1600, 0.85);
+            await db.collection('photos_fullres').doc(item.id).set({ url: fullres });
+            await db.collection('photos').doc(item.id).update({ driveStatus: firebase.firestore.FieldValue.delete() });
+          } catch (e2) { console.warn(e2); }
+          finishUpload(item.id);
+        } else {
+          // Offline / network hiccup: try again a bit later
+          item.attempts = (item.attempts || 0) + 1;
+          item.retryAt = Date.now() + Math.min(60000, 5000 * item.attempts);
+        }
+      }
+    }
+  } finally {
+    queueRunning = false;
+    updateUploadStatus();
+  }
+  if (pendingUploads.size) {
+    const soonest = Math.min(...[...pendingUploads.values()].map(i => i.retryAt || 0));
+    queueTimer = setTimeout(processUploadQueue, Math.max(1000, soonest - Date.now()));
+  }
+}
+
+function updateUploadStatus() {
+  const el = document.getElementById('upload-status');
+  if (!el) return;
+  const n = pendingUploads.size;
+  el.textContent = n ? `Saving ${n} to album…` : '';
+}
+
+window.addEventListener('online', processUploadQueue);
+window.addEventListener('beforeunload', e => {
+  if (pendingUploads.size && DRIVE_UPLOAD_URL) { e.preventDefault(); e.returnValue = ''; }
+});
+// Resume anything left over from an earlier visit
+uploadStore.all().then(items => {
+  items.forEach(i => { delete i.retryAt; pendingUploads.set(i.id, i); });
+  updateUploadStatus();
+  processUploadQueue();
+});
+
+function driveDownloadUrl(id) {
+  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+}
 let guestName = '';
 let shotsRemaining = MAX_SHOTS;
 let photos = []; // { id, url, name, timestamp } — synced from Firestore
@@ -1369,7 +1538,7 @@ async function startCamera() {
 
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      video: { facingMode, width: { ideal: 4096 }, height: { ideal: 2160 } },
       audio: false
     });
     videoEl.srcObject = cameraStream;
@@ -1428,14 +1597,17 @@ function takePhoto() {
   const ctx = captureCanvas.getContext('2d');
   ctx.drawImage(videoEl, 0, 0, vw, vh);
 
-  const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
-  addPhoto(dataUrl);
+  captureCanvas.toBlob(blob => { if (blob) addPhoto(blob); }, 'image/jpeg', 0.95);
 }
 
-function resizeImage(dataUrl, maxWidth, quality) {
-  return new Promise(resolve => {
+function resizeImage(source, maxWidth, quality) {
+  return new Promise((resolve, reject) => {
     const img = new Image();
+    const src = source instanceof Blob ? URL.createObjectURL(source) : source;
+    const done = () => { if (source instanceof Blob) URL.revokeObjectURL(src); };
+    img.onerror = () => { done(); reject(new Error('Could not read image')); };
     img.onload = () => {
+      done();
       const scale = Math.min(1, maxWidth / img.width);
       const w = Math.round(img.width * scale);
       const h = Math.round(img.height * scale);
@@ -1444,30 +1616,40 @@ function resizeImage(dataUrl, maxWidth, quality) {
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       resolve(canvas.toDataURL('image/jpeg', quality));
     };
-    img.src = dataUrl;
+    img.src = src;
   });
 }
 
-async function addPhoto(dataUrl) {
+async function addPhoto(source) {
   if (shotsRemaining <= 0) return;
 
+  const useDrive = !!DRIVE_UPLOAD_URL;
   shutterBtn.disabled = true;
-  showToast('Saving…', 'info');
+  if (!useDrive) showToast('Saving…', 'info');
 
   try {
-    const [thumbnail, fullres] = await Promise.all([
-      resizeImage(dataUrl, 600, 0.6),
-      resizeImage(dataUrl, 1600, 0.85)
-    ]);
+    const timestamp = Date.now();
+    const event = CURRENT_EVENT.key;
+    const thumbnail = await resizeImage(source, 600, 0.6);
 
-    const docRef = await db.collection('photos').add({
-      url: thumbnail,
-      name: guestName,
-      event: CURRENT_EVENT.key,
-      timestamp: Date.now()
-    });
+    const record = { url: thumbnail, name: guestName, event, timestamp };
+    if (useDrive) record.driveStatus = 'pending';
+    const docRef = await db.collection('photos').add(record);
 
-    await db.collection('photos_fullres').doc(docRef.id).set({ url: fullres });
+    if (useDrive) {
+      // Original file goes to Drive in the background
+      queueDriveUpload({
+        id: docRef.id,
+        blob: source,
+        mime: source.type || 'image/jpeg',
+        name: guestName,
+        event,
+        timestamp
+      });
+    } else {
+      const fullres = await resizeImage(source, 1600, 0.85);
+      await db.collection('photos_fullres').doc(docRef.id).set({ url: fullres });
+    }
 
     shotsRemaining--;
     updateShotCounter();
@@ -1514,7 +1696,7 @@ document.getElementById('switch-cam-btn').addEventListener('click', async () => 
   facingMode = facingMode === 'environment' ? 'user' : 'environment';
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      video: { facingMode, width: { ideal: 4096 }, height: { ideal: 2160 } },
       audio: false
     });
     videoEl.srcObject = cameraStream;
@@ -1533,11 +1715,8 @@ function handleFileUpload(e) {
 
   files.forEach(file => {
     if (shotsRemaining <= 0) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      addPhoto(ev.target.result);
-    };
-    reader.readAsDataURL(file);
+    if (!file.type.startsWith('image/')) return;
+    addPhoto(file); // original file, unchanged
   });
   e.target.value = '';
 }
@@ -1599,10 +1778,21 @@ async function downloadPhoto() {
   if (!activeLightboxId) return;
   showToast('Preparing download…', 'info');
   try {
-    const doc = await db.collection('photos_fullres').doc(activeLightboxId).get();
+    const photo = photos.find(p => p.id === activeLightboxId);
     const a = document.createElement('a');
-    a.href = doc.data().url;
-    a.download = `photo_${activeLightboxId}.jpg`;
+    if (photo && photo.driveStatus === 'pending' && !photo.driveId) {
+      showToast('Still uploading — try again shortly', 'info');
+      return;
+    }
+    if (photo && photo.driveId) {
+      a.href = driveDownloadUrl(photo.driveId);
+      a.target = '_blank';
+      a.rel = 'noopener';
+    } else {
+      const doc = await db.collection('photos_fullres').doc(activeLightboxId).get();
+      a.href = doc.data().url;
+      a.download = `photo_${activeLightboxId}.jpg`;
+    }
     a.click();
   } catch (err) {
     showToast('Download failed', 'info');
@@ -1758,8 +1948,14 @@ async function adminDeleteSelected() {
       batch.delete(db.collection('photos').doc(id));
       batch.delete(db.collection('photos_fullres').doc(id));
     });
+    const driveIds = photos.filter(p => adminSelected.has(p.id) && p.driveId).map(p => p.driveId);
     await batch.commit();
     adminSelected.clear();
+    if (driveIds.length && DRIVE_UPLOAD_URL) {
+      // Moves the Drive copies to the Drive trash (recoverable for 30 days)
+      drivePost({ action: 'trash', key: ADMIN_PASSWORD, ids: driveIds })
+        .catch(err => { console.warn('Drive trash failed:', err); showToast('Deleted here — remove from Drive manually', 'info'); });
+    }
     showToast('Deleted', 'success');
   } catch (err) {
     showToast('Delete failed', 'info');
@@ -1772,19 +1968,42 @@ async function adminDownloadAll() {
   if (visible.length === 0) { showToast('No photos to download', 'info'); return; }
   showToast('Building ZIP…', 'info');
   try {
-    const docs = await Promise.all(visible.map(p => db.collection('photos_fullres').doc(p.id).get()));
+    // Fetch full-size images (Drive or Firestore), a few at a time
+    const ordered = [...visible].sort((a, b) => a.timestamp - b.timestamp); // oldest first
+    const images = new Array(ordered.length);
+    let next = 0, done = 0;
+    async function worker() {
+      while (next < ordered.length) {
+        const i = next++;
+        const p = ordered[i];
+        try {
+          if (p.driveId && DRIVE_UPLOAD_URL) {
+            const out = await (await fetch(`${DRIVE_UPLOAD_URL}?id=${encodeURIComponent(p.driveId)}`)).json();
+            images[i] = out.ok ? { data: out.data, ext: out.ext || 'jpg' } : null;
+          } else {
+            const doc = await db.collection('photos_fullres').doc(p.id).get();
+            images[i] = doc.exists ? { data: doc.data().url.split(',')[1], ext: 'jpg' } : null;
+          }
+        } catch (err) {
+          images[i] = null;
+        }
+        done++;
+        if (done % 5 === 0) showToast(`Fetching ${done}/${ordered.length}…`, 'info');
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+
     const zip = new JSZip();
     const counters = {};
-    // oldest first so numbering follows the evening
-    visible.map((p, i) => ({ p, doc: docs[i] }))
-      .sort((a, b) => a.p.timestamp - b.p.timestamp)
-      .forEach(({ p, doc }) => {
-        if (!doc.exists) return;
-        const folder = eventTitle(eventOf(p)).toLowerCase().replace(/\s+/g, '-');
-        counters[folder] = (counters[folder] || 0) + 1;
-        const base64 = doc.data().url.split(',')[1];
-        zip.file(`${folder}/photo_${String(counters[folder]).padStart(3, '0')}.jpg`, base64, { base64: true });
-      });
+    let missing = 0;
+    ordered.forEach((p, i) => {
+      if (!images[i]) { missing++; return; }
+      const folder = eventTitle(eventOf(p)).toLowerCase().replace(/\s+/g, '-');
+      counters[folder] = (counters[folder] || 0) + 1;
+      const who = String(p.name || 'guest').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 30);
+      zip.file(`${folder}/${String(counters[folder]).padStart(3, '0')}_${who}.${images[i].ext}`, images[i].data, { base64: true });
+    });
+    if (missing) console.warn(`${missing} photo(s) could not be fetched`);
     const blob = await zip.generateAsync({ type: 'blob' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1792,7 +2011,7 @@ async function adminDownloadAll() {
       ? 'wedding-photos.zip'
       : `${eventTitle(adminFilter).toLowerCase().replace(/\s+/g, '-')}-photos.zip`;
     a.click();
-    showToast('Download started!', 'success');
+    showToast(missing ? `Download started — ${missing} photo(s) missing` : 'Download started!', missing ? 'info' : 'success');
   } catch (err) {
     showToast('Download failed', 'info');
   }
