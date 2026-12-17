@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Wedding Moments</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=Luxurious+Script&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #F1EDE5;          /* site background (warm ivory) */
@@ -12,6 +12,7 @@
     --card: #FAF8F5;        /* site card */
     --card-border: #C9CFDF;
     --film: #060140;        /* site navy (night sky) */
+    --film-rgb: 6,1,64;
     --film-mid: #1B1A5C;
     --cream: #FAF8F5;
     --warm: #E9E4DA;
@@ -24,9 +25,10 @@
     --text-light: #6E7084;
     --grain-opacity: 0.025;
     --nav-h: 58px; /* bottom nav height excluding safe-area */
-    --font-heading: 'Playfair Display', serif;
-    --font-body: 'Cormorant Garamond', serif;
-    --font-script: 'Great Vibes', cursive;
+    /* Same fonts as the invitation cards */
+    --font-heading: 'Luxurious Script', cursive;
+    --font-body: 'Bellefair', serif;
+    --font-script: 'Luxurious Script', cursive;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -56,7 +58,7 @@
   /* Small uppercase label style used across the site */
   .label-caps {
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     text-transform: uppercase;
     letter-spacing: 0.3em;
   }
@@ -118,7 +120,7 @@
     align-items: center;
     gap: 8px;
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 11px;
     letter-spacing: 0.3em;
     text-transform: uppercase;
@@ -155,7 +157,7 @@
 
   .welcome-date {
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 13px;
     letter-spacing: 0.3em;
     color: rgba(250,248,245,0.6);
@@ -164,7 +166,7 @@
   }
   .welcome-events {
     font-family: var(--font-body);
-    font-style: italic;
+    font-style: normal;
     font-size: 19px;
     color: var(--gold-light);
     margin-bottom: 4px;
@@ -194,7 +196,7 @@
   .welcome-label {
     display: block;
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 11px;
     letter-spacing: 0.25em;
     text-transform: uppercase;
@@ -215,7 +217,7 @@
     transition: all 0.3s;
     margin-bottom: 12px;
   }
-  .welcome-input::placeholder { color: rgba(250,248,245,0.3); font-style: italic; }
+  .welcome-input::placeholder { color: rgba(250,248,245,0.3); font-style: normal; }
   .welcome-input:focus {
     border-color: var(--gold-light);
     background: rgba(250,248,245,0.1);
@@ -227,7 +229,7 @@
     padding: 14px;
     font-family: var(--font-body);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.25em;
     text-transform: uppercase;
     background: var(--cream);
@@ -252,7 +254,7 @@
   .welcome-shots-info {
     margin-top: 20px;
     font-family: var(--font-body);
-    font-style: italic;
+    font-style: normal;
     font-size: 15px;
     color: rgba(250,248,245,0.55);
     animation: fadeIn 0.8s ease 1s both;
@@ -274,14 +276,14 @@
     justify-content: space-between;
     align-items: center;
     padding: 12px 20px;
-    background: rgba(6,1,64,0.94);
+    background: rgba(var(--film-rgb),0.94);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid rgba(163,174,203,0.15);
     z-index: 10;
   }
   .camera-guest-name {
     font-family: var(--font-body);
-    font-style: italic;
+    font-style: normal;
     font-size: 17px;
     color: rgba(250,248,245,0.75);
   }
@@ -289,7 +291,7 @@
   .upload-status {
     font-family: var(--font-body);
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 400;
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--gold-light);
@@ -301,12 +303,12 @@
     gap: 8px;
     font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 400;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--cream);
   }
-  .shot-counter #shots-left { font-family: var(--font-heading); font-size: 17px; letter-spacing: 0; }
+  .shot-counter #shots-left { font-family: var(--font-body); font-size: 17px; letter-spacing: 0; }
   .shot-counter .dot {
     width: 6px; height: 6px;
     border-radius: 50%;
@@ -386,7 +388,7 @@
     justify-content: space-around;
     align-items: center;
     padding: clamp(10px, 2.5dvh, 20px) 24px calc(clamp(10px, 2.5dvh, 20px) + var(--nav-h) + env(safe-area-inset-bottom));
-    background: rgba(6,1,64,0.94);
+    background: rgba(var(--film-rgb),0.94);
     backdrop-filter: blur(10px);
     border-top: 1px solid rgba(163,174,203,0.15);
   }
@@ -480,7 +482,7 @@
     padding: 13px 28px;
     font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.22em;
     text-transform: uppercase;
     background: var(--cream);
@@ -527,7 +529,7 @@
   }
   .gallery-count {
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 11px;
     letter-spacing: 0.3em;
     text-transform: uppercase;
@@ -575,13 +577,13 @@
   .gallery-item-name {
     font-family: var(--font-body);
     font-size: 16px;
-    font-weight: 600;
-    font-style: italic;
+    font-weight: 400;
+    font-style: normal;
     color: var(--text);
   }
   .gallery-item-time {
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 10px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
@@ -627,7 +629,7 @@
   }
   .gallery-empty p {
     font-size: 17px;
-    font-style: italic;
+    font-style: normal;
     color: var(--text-light);
   }
 
@@ -649,7 +651,7 @@
   }
   .qr-subtext {
     font-size: 17px;
-    font-style: italic;
+    font-style: normal;
     color: var(--text-light);
     margin-bottom: 28px;
     line-height: 1.4;
@@ -672,7 +674,7 @@
   }
   .qr-card-names {
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 12px;
     letter-spacing: 0.3em;
     text-transform: uppercase;
@@ -685,7 +687,7 @@
     color: var(--gold);
     margin-top: 10px;
   }
-  .qr-card canvas { display: block; margin: 0 auto; }
+  .qr-card canvas { display: block; margin: 0 auto; width: 200px; height: 200px; }
   .qr-url {
     font-family: var(--font-body);
     font-size: 14px;
@@ -708,7 +710,7 @@
     padding: 11px 26px;
     font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     border-radius: 999px;
@@ -756,7 +758,7 @@
   }
   .admin-pw-sub {
     font-size: 17px;
-    font-style: italic;
+    font-style: normal;
     color: var(--text-light);
     margin-bottom: 28px;
   }
@@ -781,7 +783,7 @@
     padding: 13px;
     font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.22em;
     text-transform: uppercase;
     background: var(--gold);
@@ -828,7 +830,7 @@
     padding: 9px 14px;
     font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     border-radius: 999px;
@@ -838,12 +840,12 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .admin-tab .n { font-family: var(--font-heading); letter-spacing: 0; margin-left: 4px; }
+  .admin-tab .n { font-family: var(--font-body); letter-spacing: 0; margin-left: 4px; }
   .admin-tab.active { background: var(--film); border-color: var(--film); color: var(--cream); }
   .admin-event-tag {
     display: block;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--gold);
@@ -860,7 +862,7 @@
     padding: 8px 16px;
     font-family: var(--font-body);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.15em;
     text-transform: uppercase;
     border-radius: 999px;
@@ -894,7 +896,7 @@
     padding: 6px 8px;
     background: var(--card);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 400;
     color: var(--text);
   }
   .admin-check {
@@ -903,7 +905,7 @@
     width: 26px; height: 26px;
     border-radius: 50%;
     border: 2px solid rgba(255,255,255,0.85);
-    background: rgba(6,1,64,0.3);
+    background: rgba(var(--film-rgb),0.3);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -952,7 +954,7 @@
     gap: 3px;
     padding: 5px 4px;
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: clamp(10px, 2.6vw, 12px);
     letter-spacing: 0.15em;
     text-transform: uppercase;
@@ -976,7 +978,7 @@
     position: fixed;
     inset: 0;
     z-index: 500;
-    background: rgba(6,1,64,0.95);
+    background: rgba(var(--film-rgb),0.95);
     display: none;
     align-items: center;
     justify-content: center;
@@ -1023,7 +1025,7 @@
   }
   .lightbox-meta-time {
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: 400;
     font-size: 11px;
     margin-top: 6px;
     letter-spacing: 0.25em;
@@ -1041,7 +1043,7 @@
     border-radius: 999px;
     font-family: var(--font-body);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     cursor: pointer;
@@ -1057,7 +1059,7 @@
     transform: translateX(-50%) translateY(-60px);
     font-family: var(--font-body);
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 400;
     padding: 10px 24px;
     border-radius: 999px;
     border: 1px solid rgba(163,174,203,0.4);
@@ -1078,6 +1080,74 @@
     background: var(--film);
     color: var(--gold-light);
   }
+
+  /* ═══════════════════════════════════════
+     CARD FONTS — Luxurious Script runs small, so script text is sized up
+     ═══════════════════════════════════════ */
+  .welcome-names { font-size: clamp(46px, 14vw, 60px); line-height: 1.05; }
+  .welcome-names em { font-size: 0.6em; margin: 4px 0 6px; }
+  body.theme-qawwali .welcome-names { text-shadow: 0 0 18px rgba(190,200,255,0.55); }
+  .gallery-title, .qr-heading { font-size: 42px; line-height: 1.1; }
+  .gallery-eyebrow { font-size: 30px; }
+  .admin-pw-title { font-size: 44px; }
+  .camera-fallback h3, .gallery-empty h3 { font-size: 34px; }
+  .lightbox-meta-name { font-size: 34px; }
+  .qr-card-foot { font-size: 28px; }
+  .gallery-empty-film span { font-size: 32px; }
+  .admin-header-title {
+    font-family: var(--font-body);
+    font-size: 14px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  /* ═══════════════════════════════════════
+     RECEPTION THEME — ivory card, slate-blue border, florals
+     (matches the reception invitation; Qawwali keeps the night sky)
+     ═══════════════════════════════════════ */
+  body.theme-reception {
+    --film: #2B3553;       /* slate navy for camera bars, viewer, toasts */
+    --film-rgb: 43,53,83;
+  }
+  body.theme-reception #welcome-screen {
+    background: var(--card);
+    color: var(--text);
+    border: 34px solid transparent;
+    border-image: url('floral-frame.webp') 140 round;
+    padding: 24px 10px;
+  }
+  body.theme-reception .stars { display: none; }
+  body.theme-reception .welcome-frame {
+    max-width: 300px;
+    padding: 64px 24px 52px;
+    border-color: var(--gold);
+  }
+  body.theme-reception .welcome-frame::before { border-color: var(--gold-light); }
+  body.theme-reception .welcome-badge { color: var(--gold); }
+  body.theme-reception .welcome-badge::before { background: var(--gold); box-shadow: none; }
+  body.theme-reception .welcome-names { color: var(--text); }
+  body.theme-reception .welcome-names em { color: var(--gold); }
+  body.theme-reception .welcome-events { color: var(--gold); }
+  body.theme-reception .welcome-date { color: var(--text-light); }
+  body.theme-reception .ornament { color: var(--gold); }
+  body.theme-reception .ornament::before,
+  body.theme-reception .ornament::after { background: linear-gradient(to right, transparent, var(--gold-light)); }
+  body.theme-reception .welcome-label { color: var(--text-light); }
+  body.theme-reception .welcome-input {
+    background: #fff;
+    border-color: var(--card-border);
+    color: var(--text);
+  }
+  body.theme-reception .welcome-input::placeholder { color: rgba(42,42,48,0.35); }
+  body.theme-reception .welcome-input:focus {
+    border-color: var(--gold);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(73,90,133,0.12);
+  }
+  body.theme-reception .welcome-start-btn { background: var(--gold); color: var(--cream); }
+  body.theme-reception .welcome-start-btn:hover { background: var(--gold-dim); box-shadow: 0 6px 20px rgba(73,90,133,0.3); }
+  body.theme-reception .welcome-shots-info { color: var(--text-light); }
+  body.theme-reception .welcome-shots-info strong { color: var(--gold); }
 
   /* ── Animations ── */
   @keyframes fadeIn {
@@ -1199,7 +1269,7 @@
 <div id="qr-screen" class="screen">
   <h2 class="qr-heading">Share the Camera</h2>
   <p class="qr-subtext">Place this QR code on tables so<br>guests can start snapping photos</p>
-  <div class="qr-card"><p class="qr-card-names" id="qr-card-names"></p><canvas id="qr-canvas"></canvas><p class="qr-card-foot">Scan &amp; snap</p></div>
+  <div class="qr-card"><p class="qr-card-names">Share your moments</p><canvas id="qr-canvas"></canvas><p class="qr-card-foot">Scan &amp; snap</p></div>
   <div class="qr-url" id="qr-url-display"></div>
   <div class="qr-actions">
     <button class="qr-btn primary" onclick="window.print()">Print QR</button>
@@ -1220,8 +1290,8 @@
 <div id="admin-screen" class="screen">
   <div class="admin-header">
     <span class="admin-header-title">Admin</span>
-    <span id="admin-photo-count" style="font-family:'Cormorant Garamond', serif;font-size:11px;color:var(--text-light);"></span>
-    <span id="admin-sel-count" style="font-family:'Cormorant Garamond', serif;font-size:11px;color:var(--text-light);"></span>
+    <span id="admin-photo-count" style="font-family:'Bellefair', serif;font-size:11px;color:var(--text-light);"></span>
+    <span id="admin-sel-count" style="font-family:'Bellefair', serif;font-size:11px;color:var(--text-light);"></span>
   </div>
   <div class="admin-tabs" id="admin-tabs"></div>
   <div class="admin-toolbar">
@@ -1491,15 +1561,15 @@ function eventTitle(key) {
 (function showCurrentEvent() {
   const ev = CURRENT_EVENT;
   const isReception = ev.key === 'reception';
+  document.body.classList.add('theme-' + ev.key);
   // Couple's names appear only at the reception; qawwali shows just its name
   document.getElementById('welcome-heading').innerHTML = isReception
     ? 'Sadaf <em>&amp;</em> Ilma'
-    : 'Qawwali <em>Night</em>';
+    : 'Qawwali Night';
   document.getElementById('event-title').textContent = isReception ? ev.title : '';
   document.getElementById('event-title').style.display = isReception ? '' : 'none';
   document.getElementById('event-date').textContent = ev.date;
   document.getElementById('gallery-eyebrow').textContent = isReception ? COUPLE : ev.title;
-  document.getElementById('qr-card-names').textContent = isReception ? COUPLE : ev.title;
   document.title = isReception ? `${COUPLE} · Reception` : ev.title;
 })();
 
@@ -1567,7 +1637,7 @@ function showScreen(name) {
 
   // Hide nav bar on camera for immersion (still show it)
   if (name === 'camera' && cameraAvailable) {
-    bottomNav.style.background = 'rgba(6,1,64,0.92)';
+    bottomNav.style.background = 'rgba(var(--film-rgb),0.92)';
     bottomNav.style.borderTopColor = 'rgba(163,174,203,0.15)';
     bottomNav.querySelectorAll('.bnav-btn').forEach(b => {
       b.style.color = b.classList.contains('active') ? '#FAF8F5' : 'rgba(250,248,245,0.45)';
@@ -1803,14 +1873,18 @@ document.getElementById('lightbox').addEventListener('click', (e) => {
 });
 
 // ── QR Code ──
+// Always the public address, so the printed QR works at both events
+// no matter where the QR screen was opened from.
+const APP_URL = 'https://sadaf-ilma-wedding-moments.vercel.app/';
+
 function generateQR() {
-  const url = window.location.href;
+  const url = APP_URL;
   document.getElementById('qr-url-display').textContent = url;
   try {
     new QRious({
       element: document.getElementById('qr-canvas'),
       value: url,
-      size: 200,
+      size: 600, // drawn large, shown at 200px, so it prints sharp
       backgroundAlpha: 0,
       foreground: '#060140',
       level: 'M'
@@ -1820,7 +1894,7 @@ function generateQR() {
   }
 }
 document.getElementById('copy-link-btn').addEventListener('click', () => {
-  navigator.clipboard.writeText(window.location.href).then(() => {
+  navigator.clipboard.writeText(APP_URL).then(() => {
     showToast('Link copied!', 'success');
   }).catch(() => {
     showToast('Could not copy link', 'info');
@@ -1893,7 +1967,7 @@ function renderAdminGrid() {
   document.getElementById('admin-photo-count').textContent = `${visible.length} photo${visible.length !== 1 ? 's' : ''}`;
   const container = document.getElementById('admin-grid-content');
   if (visible.length === 0) {
-    container.innerHTML = '<p style="padding:60px;text-align:center;color:var(--text-light);font-family:\'Cormorant Garamond\',serif;font-style:italic;font-size:17px;">No photos yet</p>';
+    container.innerHTML = '<p style="padding:60px;text-align:center;color:var(--text-light);font-family:\'Bellefair\',serif;font-size:17px;">No photos yet</p>';
     updateAdminToolbar();
     return;
   }
